@@ -266,7 +266,10 @@ describe('Alta (P5)', () => {
       .send(datosEstudiante({ matricula: ` ${existente.matricula.toLowerCase()} `, correo: 'otro@alumnos.udg.mx' }));
 
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: 'Ya existe un estudiante con esa matrícula' });
+    expect(res.body).toEqual({
+      error: 'Ya existe un estudiante con esa matrícula',
+      detalles: { matricula: 'Ya existe un estudiante con esa matrícula' },
+    });
   });
 
   it('con un UID ya asignado: 409 y tampoco se crea el estudiante (todo o nada)', async () => {
@@ -278,7 +281,7 @@ describe('Alta (P5)', () => {
     const res = await admin.post('/api/estudiantes').send(datosEstudiante({ matricula, uid }));
 
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: 'Esa credencial ya está asignada' });
+    expect(res.body).toEqual({ error: 'Esa credencial ya está asignada', detalles: { uid: 'Esa credencial ya está asignada' } });
     sinUidCompleto(res.body, uid);
     expect((await pool.query('SELECT 1 FROM estudiante WHERE matricula = $1', [matricula])).rowCount).toBe(0);
     expect(await conteoBitacora()).toBe(antes);
@@ -330,7 +333,7 @@ describe('Vincular credencial (AD-06)', () => {
 
     const res = await admin.post(`/api/estudiantes/${otro.id}/credencial`).send({ uid });
     expect(res.status).toBe(409);
-    expect(res.body).toEqual({ error: 'Esa credencial ya está asignada' });
+    expect(res.body).toEqual({ error: 'Esa credencial ya está asignada', detalles: { uid: 'Esa credencial ya está asignada' } });
     sinUidCompleto(res.body, uid);
   });
 
@@ -339,6 +342,8 @@ describe('Vincular credencial (AD-06)', () => {
     const res = await admin.post(`/api/estudiantes/${estudiante.id}/credencial`).send({ uid: nuevoUid() });
     expect(res.status).toBe(409);
     expect(res.body.error).toMatch(/usa reemplazar/);
+    // El conflicto es del estudiante, no del UID que se escribió: sin detalles por campo.
+    expect(res.body.detalles).toBeUndefined();
   });
 
   it('a un estudiante dado de baja: 409; a uno inexistente: 404', async () => {
@@ -435,7 +440,10 @@ describe('Reemplazar credencial', () => {
     const estudiante = await crearEstudiante({ uid: uidViejo });
     await admin.put(`/api/estudiantes/${estudiante.id}/credencial`).send({ uid: nuevoUid() }).expect(200);
 
-    await admin.put(`/api/estudiantes/${estudiante.id}/credencial`).send({ uid: uidViejo }).expect(409);
+    const res = await admin.put(`/api/estudiantes/${estudiante.id}/credencial`).send({ uid: uidViejo });
+    expect(res.status).toBe(409);
+    expect(res.body.detalles).toEqual({ uid: 'Esa credencial ya está asignada' });
+    sinUidCompleto(res.body, uidViejo);
     const otro = await crearEstudiante();
     await admin.post(`/api/estudiantes/${otro.id}/credencial`).send({ uid: uidViejo }).expect(409);
   });

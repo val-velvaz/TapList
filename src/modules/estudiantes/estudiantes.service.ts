@@ -156,7 +156,8 @@ export async function historialCredenciales(idEstudiante: number): Promise<Crede
 // Operaciones de escritura. Todas corren en una transacción y escriben en la
 // bitácora con el mismo cliente: si la bitácora falla, el cambio se revierte.
 // Los duplicados los detectan los UNIQUE de la base (no un SELECT previo, que
-// tendría condición de carrera) y se traducen a 409.
+// tendría condición de carrera) y se traducen a 409. Si el conflicto es de un
+// campo (matrícula o UID), el 409 trae `detalles` con ese campo, como un 400.
 // ---------------------------------------------------------------------------
 
 /**
@@ -175,7 +176,10 @@ export async function insertarCredencial(cliente: PoolClient, idEstudiante: numb
     return rows[0]!.id_credencial;
   } catch (error) {
     // El UID es único en toda la tabla, también entre credenciales reemplazadas o dadas de baja.
-    if (esViolacionUnica(error, 'uq_credencial_nfc_uid')) throw new HttpError(409, MENSAJE_UID_ASIGNADO);
+    // `detalles` dice qué campo causó el conflicto, para que la web lo muestre junto a él.
+    if (esViolacionUnica(error, 'uq_credencial_nfc_uid')) {
+      throw new HttpError(409, MENSAJE_UID_ASIGNADO, { uid: MENSAJE_UID_ASIGNADO });
+    }
     if (esViolacionUnica(error, 'uq_credencial_nfc_estudiante_activa')) {
       throw new HttpError(409, MENSAJE_YA_TIENE_CREDENCIAL);
     }
@@ -196,7 +200,9 @@ export async function darDeAlta(datos: DatosAlta, idUsuario: number): Promise<Es
       );
       idEstudiante = rows[0]!.id_estudiante;
     } catch (error) {
-      if (esViolacionUnica(error, 'uq_estudiante_matricula')) throw new HttpError(409, MENSAJE_MATRICULA_DUPLICADA);
+      if (esViolacionUnica(error, 'uq_estudiante_matricula')) {
+        throw new HttpError(409, MENSAJE_MATRICULA_DUPLICADA, { matricula: MENSAJE_MATRICULA_DUPLICADA });
+      }
       if (esViolacionLlaveForanea(error, 'fk_estudiante_grupo')) {
         throw new HttpError(400, 'Datos del estudiante inválidos', { id_grupo: 'El grupo no existe' });
       }
