@@ -2,7 +2,7 @@
 
 Este archivo es para Claude Code. Explica qué es TapList, cómo va el proyecto, lo que falta y cómo debes trabajar en este repositorio. Léelo completo al empezar cada sesión.
 
-> **Estado actualizado al 28 de noviembre de 2026.** La sección 4 describe un momento concreto. Antes de actuar, confírmala contra el repositorio (`git log`, `gh pr list`) y actualízala cuando algo cambie.
+> **Estado actualizado al 2 de diciembre de 2026.** La sección 4 describe un momento concreto. Antes de actuar, confírmala contra el repositorio (`git log`, `gh pr list`) y actualízala cuando algo cambie.
 
 ---
 
@@ -172,14 +172,20 @@ web/                            página web: Vite, React, TypeScript y React Rou
   src/api/cliente.ts            pedir() y descargarArchivo(): única puerta hacia la API, con el manejo común de errores (ErrorApi)
   src/api/asistencias.ts        tipos y llamadas de P2
   src/api/estadisticas.ts       tipos y llamadas de P3
+  src/api/estudiantes.ts        tipos y llamadas de P4, P5 y el detalle
   src/sesion/                   ContextoSesion (usuario, iniciarSesion, cerrarSesion) y rutas de inicio por rol
-  src/componentes/              Marco (encabezado y menú por rol), RutaProtegida y Paginacion
-  src/paginas/                  Login (P1), AvisoPrivacidad, SinPermiso, NoEncontrada, EnConstruccion
+  src/componentes/              Marco (encabezado y menú por rol), RutaProtegida, Paginacion, Dialogo (confirmación
+                                accesible, sin window.confirm) y CampoUid (lectura de la credencial con el UID enmascarado)
+  src/paginas/                  Login (P1), AvisoPrivacidad, SinPermiso, NoEncontrada
+  src/paginas/estudiantes/      Estudiantes (P4), NuevoEstudiante (P5), DetalleEstudiante y comun
   src/paginas/asistencias/      Asistencias (P2) y useEnVivo (SSE)
   src/paginas/estadisticas/     Estadisticas (P3) y GraficaSemanal (barras propias)
   src/utilidades/fechas.ts      fechas y horas para mostrar y para los filtros
-  src/pruebas/                  login, sesion, cliente, asistencias y estadisticas + ayudas.tsx (simularApi, montar,
-                                API_P2_VACIA) y eventSourceFalso.ts
+  src/utilidades/uid.ts         la regla del UID de la API, importada con el alias @compartido/uid (../src/utils/uid.ts,
+                                en vite.config.ts y tsconfig.json), más revisarUid y enmascarar
+  src/pruebas/                  login, sesion, cliente, asistencias, estadisticas, estudiantes, nuevoEstudiante,
+                                detalleEstudiante y uidCompartido + ayudas.tsx (simularApi, montar, API_P2_VACIA,
+                                API_P4_VACIA, estudianteDePrueba) y eventSourceFalso.ts
 ```
 
 Cada módulo nuevo va en `src/modules/<nombre>/` con la misma forma, y se monta en `src/app.ts`.
@@ -301,7 +307,7 @@ Cómo están hechas:
 
 **Confirma el conteo con `npm test` al empezar.** Si no coincide, actualiza la tabla del README.
 
-**Pruebas de la web:** aparte, en `web/src/pruebas/`, hay **78 pruebas** en 5 archivos (`login` 14, `sesion` 11, `cliente` 8, `asistencias` 23, `estadisticas` 22). Toda pantalla que entre a `/asistencias` necesita las respuestas de P2 (usa `API_P2_VACIA`); el SSE se simula con `EventSourceFalso`, que `preparar.ts` instala antes de cada prueba. Se corren con `npm test` dentro de `web/`, no necesitan la API ni la base (sustituyen `fetch` con `simularApi`) y montan la aplicación completa con `montar(ruta)`.
+**Pruebas de la web:** aparte, en `web/src/pruebas/`, hay **118 pruebas** en 9 archivos (`login` 14, `sesion` 11, `cliente` 8, `asistencias` 23, `estadisticas` 22, `estudiantes` 11, `nuevoEstudiante` 12, `detalleEstudiante` 9 y `uidCompartido` 8). Toda pantalla que entre a `/asistencias` necesita las respuestas de P2 (usa `API_P2_VACIA`), y toda la que entre a `/estudiantes`, las de P4 (`API_P4_VACIA`); `montar` expone la ruta en `ruta-actual` y la consulta en `consulta-actual`; el SSE se simula con `EventSourceFalso`, que `preparar.ts` instala antes de cada prueba. Se corren con `npm test` dentro de `web/`, no necesitan la API ni la base (sustituyen `fetch` con `simularApi`) y montan la aplicación completa con `montar(ruta)`.
 
 ---
 
@@ -328,7 +334,8 @@ Cómo están hechas:
 | #15 | `feat/web-estadisticas` | Web, entrega 3: P3 con tarjetas, gráfica semanal propia y exportación | Fusionado el 28 de noviembre (`a1688b4`) |
 | #16 | `firmware/version-inicial` | El código del #13 en `firmware/`, sin cambiar su lógica, con los datos privados en `firmware/secretos.h` | Fusionado el 28 de noviembre (`2098f67`) |
 | #17 | `ci/revision-secretos` | Revisión de secretos con gitleaks en el CI | Fusionado el 28 de noviembre (`a2fe9a8`) |
-| #18 | `docs/preparacion-entrega` | Revisión del firmware, `dispositivo:diagnostico`, lista de 10 minutos, cambios al modelo con diagrama y decisiones pendientes | Abierto, **no fusionar sin que Valeria lo pida** |
+| #18 | `docs/preparacion-entrega` | Revisión del firmware, `dispositivo:diagnostico`, lista de 10 minutos, cambios al modelo con diagrama y decisiones pendientes | Fusionado (`6225364`) |
+| #19 | `feat/web-estudiantes` | Web, entrega 4: P4, P5 y el detalle del estudiante; la API agrega `detalles` (`matricula` o `uid`) a los `409` de duplicados; la web usa la regla del UID de la API | Abierto, **no fusionar sin que Valeria lo pida** |
 
 Los cuatro (#17, #14, #15 y #16) se fusionaron el 28 de noviembre en ese orden, con merge commit. Después se revisó `main` con gitleaks: la contraseña del #13 **no llegó** a `main` ni a otra rama; solo está en `feat/registro-nfc` (y en el PR #13 cerrado, que GitHub conserva). Se le pidió a la compañera cambiar la contraseña del router.
 
@@ -338,10 +345,10 @@ Los cuatro (#17, #14, #15 y #16) se fusionaron el 28 de noviembre en ese orden, 
 |---|---|---|
 | Análisis y diseño | 15 % | 100 % |
 | Backend | 40 % | 100 % (quedan los pendientes menores de la sección 5) |
-| Web | 25 % | ≈ 70 %. Entregas 1, 2 y 3 fusionadas (P1, P2 y P3). Faltan P4, P5 y producción. |
+| Web | 25 % | ≈ 90 %. Entregas 1, 2 y 3 fusionadas (P1, P2 y P3); la 4 (P4, P5 y el detalle) en el PR #19. Falta producción (entrega 5). |
 | Firmware del ESP32 y circuito | 15 % | ≈ 15 %. La versión inicial está en `main`, pero todavía envía a Google Sheets: `docs/revision-firmware.md` dice qué le falta. El circuito está en prototipo. |
 | Puesta en marcha | 5 % | 0 % |
-| **Total** | | **≈ 75 %** |
+| **Total** | | **≈ 80 %** |
 
 ---
 
@@ -370,10 +377,13 @@ La haces tú. El plan general ya está aprobado (15 de noviembre): carpeta `web/
     - La gráfica por semana se dibuja con barras propias (sin Recharts). Una semana sin sesiones se muestra como «sin clases», **nunca como 0 %**, y cada porcentaje se puede leer sin el mouse (visible o accesible para lectores de pantalla).
     - El periodo inicial son las últimas 6 semanas.
     - La web de P3 va en un PR aparte, después de fusionar el #12.
-  - Entrega 4 (P4): la pestaña «Asistencias» del Administrador, cuando la consulta es solo para Docentes. Por ahora el menú del Administrador solo tiene «Estudiantes».
+  - Entrega 4 (P4 y P5, PR #19): **decidido el 2 de diciembre:**
+    - La pestaña «Asistencias» del Administrador **se queda fuera** (la consulta es solo para Docentes); está en el README como diferencia con el boceto.
+    - Sin consulta previa de la tarjeta en P5: el `409` al guardar se muestra junto al campo, conservando los datos.
+    - La API agrega `detalles` con el campo (`matricula` o `uid`) a los `409` de duplicados.
   - Ya decidida (P1): «¿Olvidaste tu contraseña?» muestra «contacta al administrador», sin funcionalidad. La recuperación real queda como pendiente.
 - **Check del CI:** la web tiene su propio trabajo, «Web: tipos, compilación y pruebas», y ya está en el ruleset de `main` junto con el de la API.
-- **Estado de las entregas:** 1, 2 y 3 fusionadas (P1, P2 y P3). Las pantallas P4 y P5 existen como rutas con la página `EnConstruccion`. El tamaño del archivo de la web (más de 500 KB) se atiende en la entrega 5 (decidido el 28 de noviembre).
+- **Estado de las entregas:** 1, 2 y 3 fusionadas (P1, P2 y P3); la 4 (P4, P5 y el detalle `/estudiantes/:id`) en el PR #19. La página `EnConstruccion` se borró porque ya no tenía uso. El tamaño del archivo de la web (más de 500 KB) se atiende en la entrega 5 (decidido el 28 de noviembre).
 - **Semilla:** los estudiantes están inscritos desde el 1 de agosto de 2026, así que una base recién creada ya muestra faltas. Para ver un «Pendiente» a mano hace falta una clase cuya ventana esté abierta en ese momento (por ejemplo, una clase de prueba insertada en la base de desarrollo) y una lectura con `simular:lectura`.
 
 - **Ubicación:**
