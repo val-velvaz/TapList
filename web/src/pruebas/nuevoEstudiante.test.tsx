@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { MENSAJE_UID_DECIMAL, MENSAJE_UID_INVALIDO } from '../componentes/CampoUid';
@@ -164,6 +164,30 @@ describe('P5 · Agregar estudiante', () => {
     expect(screen.getByText('Esa credencial ya está asignada')).toBeInTheDocument();
     expect(screen.getByLabelText('Apellidos *')).toHaveValue('Núñez Ríos');
     expect(screen.getByTestId('ruta-actual')).toHaveTextContent('/estudiantes/nuevo');
+  });
+
+  it('tras un 409 por tarjeta, «Leer otra tarjeta» deja el foco listo y la nueva lectura se envía', async () => {
+    const usuario = userEvent.setup();
+    let intento = 0;
+    const api = prepararApi(() =>
+      ++intento === 1
+        ? { status: 409, cuerpo: { error: 'Esa credencial ya está asignada', detalles: { uid: 'Esa credencial ya está asignada' } } }
+        : { status: 201, cuerpo: { estudiante: NUEVO } },
+    );
+    await abrir();
+    await llenar(usuario);
+    await leerTarjeta(usuario, UID);
+    await guardar(usuario);
+    await screen.findByRole('alert');
+
+    // fireEvent no espera temporizadores: el foco debe estar listo en el mismo instante, como lo necesita el lector USB.
+    fireEvent.click(screen.getByRole('button', { name: 'Leer otra tarjeta' }));
+    expect(campoUid()).toHaveFocus();
+    await usuario.keyboard('0a0b0c0d{Enter}');
+    expect(screen.getByTestId('uid-enmascarado')).toHaveTextContent('••••0C0D');
+    await guardar(usuario);
+    await waitFor(() => expect(llamadas(api, 'POST /api/estudiantes')).toHaveLength(2));
+    expect(llamadas(api, 'POST /api/estudiantes')[1]!.cuerpo.uid).toBe('0A0B0C0D');
   });
 
   it('400 de la API: muestra los errores por campo', async () => {

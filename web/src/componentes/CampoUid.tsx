@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { enmascarar, revisarUid, type RevisionUid } from '../utilidades/uid';
 
 interface Props {
@@ -45,6 +45,16 @@ export function CampoUid({ uid, alCambiar, error, opcional = false }: Props) {
   const [esperando, setEsperando] = useState(false);
   const [revisado, setRevisado] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [enfocar, setEnfocar] = useState(false);
+
+  // «Leer otra tarjeta» vuelve a mostrar el campo: el foco debe llegar en el
+  // mismo render, antes de que el lector USB empiece a escribir (con un
+  // setTimeout, las primeras teclas se perdían y la tarjeta no se leía).
+  useLayoutEffect(() => {
+    if (!enfocar) return;
+    entrada.current?.focus();
+    setEnfocar(false);
+  }, [enfocar]);
 
   const revision = revisarUid(uid);
   const errorFormato = revisado ? mensajeDeUid(revision) : null;
@@ -81,8 +91,7 @@ export function CampoUid({ uid, alCambiar, error, opcional = false }: Props) {
     setLeida(false);
     setRevisado(false);
     setEsperando(true);
-    // El campo vuelve a aparecer en el siguiente render.
-    setTimeout(() => entrada.current?.focus(), 0);
+    setEnfocar(true);
   }
 
   function quitar() {
