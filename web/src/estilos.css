@@ -886,3 +886,249 @@ a,
     text-align: center;
   }
 }
+
+/* ---------- P4, P5 y detalle · Gestión de estudiantes ---------- */
+.boton--peligro {
+  background: var(--error-texto);
+  border-color: var(--error-texto);
+  color: #fff;
+  font-weight: 700;
+}
+
+.boton--peligro:hover:not(:disabled) {
+  background: #741616;
+}
+
+.boton--peligro-suave {
+  padding: 5px 14px;
+  color: var(--error-texto);
+  border-color: #e6b3b3;
+}
+
+.boton--peligro-suave:hover:not(:disabled) {
+  background: var(--error-fondo);
+}
+
+a.boton {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.aviso--exito {
+  background: var(--verde-fondo);
+  color: var(--verde-texto);
+}
+
+.p4 .aviso,
+.detalle .aviso {
+  margin: 0 0 12px;
+}
+
+.p4__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.etiqueta--vinculada {
+  background: var(--verde-fondo);
+  color: var(--verde-texto);
+}
+
+.etiqueta--sin-credencial,
+.etiqueta--inactivo {
+  background: var(--gris-fondo);
+  color: var(--gris-texto);
+}
+
+.uid-corto {
+  font-family: 'DejaVu Sans Mono', Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+.tabla--filas-enlace tbody tr[data-testid] {
+  cursor: pointer;
+}
+
+.tabla--filas-enlace tbody tr[data-testid]:hover {
+  background: #f6f8fb;
+}
+
+.tabla td.tabla__acciones {
+  text-align: right;
+}
+
+.fila--inactiva td {
+  color: var(--texto-suave);
+}
+
+.fila--inactiva td > :not(.etiqueta--inactivo) {
+  opacity: 0.75;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.p5__volver {
+  margin: 0 0 8px;
+}
+
+.p5__tarjetas {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.p5 fieldset.panel {
+  margin: 0;
+  min-width: 0;
+}
+
+.p5 legend.panel__titulo {
+  padding: 0 6px;
+}
+
+.p5__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.uid__instrucciones {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+}
+
+.uid__leida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.uid__enmascarado {
+  padding: 8px 14px;
+  font-family: 'DejaVu Sans Mono', Consolas, monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+}
+
+.uid__estado {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  text-align: center;
+  color: var(--texto-suave);
+  border: 1px dashed var(--borde);
+  border-radius: 6px;
+}
+
+.uid__estado--esperando {
+  color: var(--info-texto);
+  background: var(--info-fondo);
+  border-style: solid;
+  border-color: transparent;
+}
+
+.uid__estado--leida {
+  color: var(--verde-texto);
+  background: var(--verde-fondo);
+  border-style: solid;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.uid__estado--error {
+  color: var(--error-texto);
+  background: var(--error-fondo);
+  border-style: solid;
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.detalle__paneles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.detalle__historial {
+  margin-top: 18px;
+}
+
+.detalle__datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.detalle__datos dt {
+  color: var(--texto-suave);
+}
+
+.detalle__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detalle__credencial {
+  margin-top: 12px;
+}
+
+/* Diálogo de confirmación */
+.dialogo__fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(20 24 31 / 45%);
+}
+
+.dialogo {
+  width: 100%;
+  max-width: 460px;
+  padding: 24px;
+  background: var(--superficie);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+}
+
+.dialogo__titulo {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+}
+
+.dialogo__texto p {
+  margin: 0;
+}
+
+.dialogo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@media (max-width: 760px) {
+  .p5__tarjetas,
+  .detalle__paneles {
+    grid-template-columns: 1fr;
+  }
+}

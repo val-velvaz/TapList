@@ -54,3 +54,24 @@ export function porcentaje(valor: number | null | undefined): string {
   if (valor === null || valor === undefined) return '—';
   return `${valor.toLocaleString('es-MX', { maximumFractionDigits: 1 })} %`;
 }
+
+/** Zona de la escuela (la misma ZONA_HORARIA_ESCUELA de la API), para mostrar momentos como la asignación de una credencial. */
+export const ZONA_ESCUELA = 'America/Mexico_City';
+
+/** '2026-10-17T14:02:41.000Z' → '17/10/2026 08:02', en la zona de la escuela. */
+export function fechaHora(iso: string): string {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat('es-MX', {
+      timeZone: ZONA_ESCUELA,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value]),
+  );
+  return `${partes.day}/${partes.month}/${partes.year} ${partes.hour}:${partes.minute}`;
+}
