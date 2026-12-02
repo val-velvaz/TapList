@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { ADMIN, DOCENTE, llamadas, montar, simularApi, SIN_SESION } from './ayudas';
+import { ADMIN, API_P4_VACIA, DOCENTE, llamadas, montar, simularApi, SIN_SESION } from './ayudas';
 
 const LOGIN = 'POST /api/auth/login';
 const ruta = () => screen.getByTestId('ruta-actual').textContent;
@@ -52,6 +52,7 @@ describe('P1 · Inicio de sesión', () => {
 
   it('un Administrador entra y va a /estudiantes', async () => {
     simularApi({
+      ...API_P4_VACIA,
       'GET /api/auth/me': SIN_SESION,
       [LOGIN]: { status: 200, cuerpo: { usuario: ADMIN, redirigirA: '/estudiantes' } },
     });
