@@ -51,10 +51,42 @@ export const API_P2_VACIA: Record<string, Respuesta> = {
   'GET /api/asistencias': { status: 200, cuerpo: { datos: [], pagina: 1, por_pagina: 20, total: 0, total_paginas: 0 } },
 };
 
+/** Un estudiante de prueba para P4, P5 y el detalle (UID solo enmascarado, como lo da la API). */
+export function estudianteDePrueba(id: number, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    matricula: `22100000${id}`,
+    nombre: 'Andrea',
+    apellidos: 'López Torres',
+    correo: `estudiante${id}@alumnos.udg.mx`,
+    activo: true,
+    grupo: { id: 1, nombre: 'D01', ciclo_escolar: '2026-B' },
+    credencial: { id: 100 + id, uid_enmascarado: '****B2C3', activa: true, fecha_asignacion: '2026-08-01T15:30:00.000Z' },
+    ...extra,
+  };
+}
+
+export const GRUPOS_PRUEBA = [
+  { id: 1, nombre: 'D01', nivel_grado: 'Licenciatura', ciclo_escolar: '2026-B' },
+  { id: 2, nombre: 'D02', nivel_grado: 'Licenciatura', ciclo_escolar: '2026-B' },
+];
+
+/** Respuestas vacías de P4, para las pruebas que solo entran a /estudiantes. */
+export const API_P4_VACIA: Record<string, Respuesta> = {
+  'GET /api/grupos': { status: 200, cuerpo: { datos: [] } },
+  'GET /api/estudiantes': { status: 200, cuerpo: { datos: [], pagina: 1, por_pagina: 20, total: 0, total_paginas: 0 } },
+};
+
 export const SIN_SESION = { status: 401, cuerpo: { error: 'No autenticado' } };
 
 function RutaActual() {
-  return <output data-testid="ruta-actual">{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <output data-testid="ruta-actual">{pathname}</output>
+      <output data-testid="consulta-actual">{search}</output>
+    </>
+  );
 }
 
 /** Monta la aplicación completa en la ruta indicada. */

@@ -3,8 +3,10 @@ import { Marco } from './componentes/Marco';
 import { RutaProtegida } from './componentes/RutaProtegida';
 import { Asistencias } from './paginas/asistencias/Asistencias';
 import { AvisoPrivacidad } from './paginas/AvisoPrivacidad';
-import { EnConstruccion } from './paginas/EnConstruccion';
 import { Estadisticas } from './paginas/estadisticas/Estadisticas';
+import { DetalleEstudiante } from './paginas/estudiantes/DetalleEstudiante';
+import { Estudiantes } from './paginas/estudiantes/Estudiantes';
+import { NuevoEstudiante } from './paginas/estudiantes/NuevoEstudiante';
 import { Login } from './paginas/Login';
 import { NoEncontrada } from './paginas/NoEncontrada';
 import { useSesion } from './sesion/ContextoSesion';
@@ -35,14 +37,9 @@ export function App() {
       {/* Administrador */}
       <Route element={<RutaProtegida roles={['Administrador']} />}>
         <Route element={<Marco />}>
-          <Route
-            path="/estudiantes"
-            element={<EnConstruccion titulo="Gestión de estudiantes" descripcion="Alta, baja y vinculación de credenciales NFC" />}
-          />
-          <Route
-            path="/estudiantes/nuevo"
-            element={<EnConstruccion titulo="Agregar estudiante" descripcion="Los campos con * son obligatorios" />}
-          />
+          <Route path="/estudiantes" element={<Estudiantes />} />
+          <Route path="/estudiantes/nuevo" element={<NuevoEstudiante />} />
+          <Route path="/estudiantes/:id" element={<DetalleEstudiante />} />
         </Route>
       </Route>
 

@@ -13,9 +13,9 @@ Hasta ahora incluye:
 - La **consulta de asistencias** para el Docente (P2, AD-04): lista paginada de sus clases con asistencias, retardos, faltas y pendientes, filtros (incluida la búsqueda de estudiante por nombre o matrícula) y aviso en tiempo real con SSE.
 - Las **estadísticas y la exportación** para el Docente (P3, AD-05, RF-16 y RF-06): porcentaje de asistencia, retardos y faltas por grupo, clase y periodo, asistencia por semana, estudiantes con más faltas, y exportación a PDF y XLSX.
 
-- La **página web** (carpeta `web/`), en construcción: ya tiene el inicio de sesión (P1), el encabezado, las rutas por rol, la consulta de asistencias del Docente (P2) con aviso en vivo y exportación, y sus estadísticas (P3) con gráfica por semana. Ver [Página web](#página-web).
+- La **página web** (carpeta `web/`): el inicio de sesión (P1), el encabezado, las rutas por rol, la consulta de asistencias del Docente (P2) con aviso en vivo y exportación, sus estadísticas (P3) con gráfica por semana, y la gestión de estudiantes del Administrador (P4, P5 y el detalle) con lectura de la credencial. Ver [Página web](#página-web).
 
-Faltan las pantallas P4 y P5 de la web y el firmware del lector, que programa el equipo. La versión inicial del firmware (`firmware/firmware.ino`) todavía no habla con la API: [`docs/revision-firmware.md`](docs/revision-firmware.md) explica qué le falta.
+Falta servir la web en producción (entrega 5) y el firmware del lector, que programa el equipo. La versión inicial del firmware (`firmware/firmware.ino`) todavía no habla con la API: [`docs/revision-firmware.md`](docs/revision-firmware.md) explica qué le falta.
 
 ## Contenido
 
@@ -301,14 +301,14 @@ Además se prueban UID con formato inválido (`400`), incluidos el decimal de 10
 | Búsqueda `q` | Sin distinguir mayúsculas ni acentos, por palabras en cualquier orden; los comodines `%` y `_` se buscan literalmente |
 | Filtros | `con_credencial`, `estado` e `id_grupo` |
 | Alta sin UID / con UID | `201`; con UID, credencial vinculada y dos entradas en la bitácora |
-| Matrícula duplicada (con otras mayúsculas o espacios) | `409` «Ya existe un estudiante con esa matrícula» |
-| Alta con un UID ya asignado | `409`, y **no** se crea el estudiante (todo o nada) |
+| Matrícula duplicada (con otras mayúsculas o espacios) | `409` «Ya existe un estudiante con esa matrícula», con `detalles.matricula` |
+| Alta con un UID ya asignado | `409` con `detalles.uid`, y **no** se crea el estudiante (todo o nada) |
 | Grupo inexistente / validaciones | `400` con un mensaje por campo |
 | Vincular | `201`; la credencial registra asistencia en el aula |
 | UID de otro estudiante / ya tiene credencial / dado de baja / no existe | `409`, `409`, `409`, `404` |
 | Dos vinculaciones simultáneas (mismo UID o mismo estudiante) | Una `201` y una `409`; una sola credencial |
 | Reemplazar | La anterior queda inactiva en el historial y sale `RECHAZADA` en el aula; la nueva registra asistencia; la bitácora registra `credencial_nfc#A → credencial_nfc#B` |
-| Volver a vincular una credencial reemplazada | `409`, incluso al mismo estudiante |
+| Volver a vincular una credencial reemplazada | `409` con `detalles.uid`, incluso al mismo estudiante |
 | Baja | Estudiante y credencial inactivos, asistencias conservadas, lectura posterior `RECHAZADA`, segunda baja `409` |
 | Falla de la bitácora en alta, vinculación, reemplazo y baja | El cambio se revierte completo |
 | RNF-06 | Ninguna respuesta ni entrada de la bitácora contiene un UID completo |
@@ -635,7 +635,14 @@ Las respuestas de este módulo usan `snake_case` (`total_paginas`, `uid_enmascar
 - **`correo`:** se guarda en minúsculas.
 - **`uid`:** es **opcional**. Si viene, el alta y la vinculación ocurren en la misma transacción: si el UID ya está asignado, tampoco se crea el estudiante (todo o nada).
 - **Errores:**
-  - Matrícula o UID duplicados: `409` con un mensaje claro.
+  - Matrícula o UID duplicados: `409` con un mensaje claro y, en `detalles`, el campo que lo causó, para que la web lo marque junto al campo:
+
+    ```json
+    { "error": "Esa credencial ya está asignada", "detalles": { "uid": "Esa credencial ya está asignada" } }
+    { "error": "Ya existe un estudiante con esa matrícula", "detalles": { "matricula": "Ya existe un estudiante con esa matrícula" } }
+    ```
+
+    Vincular o reemplazar con un UID ya asignado responde igual, con `detalles.uid`. El `409` «ya tiene una credencial activa; usa reemplazar» y los de un estudiante dado de baja no traen `detalles`, porque no dependen de un campo.
   - Grupo inexistente: `400` sobre `id_grupo`.
 
 ### Cómo llega el UID al vincular
@@ -922,7 +929,7 @@ La web vive en la carpeta `web/`, con su propio `package.json`: **Vite, React, T
 | 1 | Proyecto, CI, inicio de sesión (P1), encabezado y rutas por rol | Lista |
 | 2 | Consulta de asistencias (P2) con aviso en vivo y exportación | Lista |
 | 3 | Estadísticas (P3) | Lista |
-| 4 | Gestión de estudiantes (P4 y P5) | Pendiente |
+| 4 | Gestión de estudiantes (P4, P5 y el detalle) | En revisión |
 | 5 | Express sirve la web en producción | Pendiente |
 
 ### Levantar la web en desarrollo
@@ -966,8 +973,9 @@ Si la API corre en otra dirección, indícala al arrancar la web con la variable
 | `/aviso-de-privacidad` | Aviso de privacidad (borrador) | Todos |
 | `/asistencias` | P2 · Consulta de asistencias | Docente |
 | `/estadisticas` | P3 · Estadísticas | Docente |
-| `/estudiantes` | P4 · Gestión de estudiantes (en construcción) | Administrador |
-| `/estudiantes/nuevo` | P5 · Agregar estudiante (en construcción) | Administrador |
+| `/estudiantes` | P4 · Gestión de estudiantes | Administrador |
+| `/estudiantes/nuevo` | P5 · Agregar estudiante | Administrador |
+| `/estudiantes/:id` | Detalle del estudiante: credencial, historial, vincular, reemplazar y baja | Administrador |
 
 - Después de entrar, la web va a la ruta que indica la API en `redirigirA`. Solo acepta rutas internas; cualquier otra cosa se cambia por el inicio del rol.
 - Sin sesión, una ruta protegida lleva al login. Con sesión y otro rol, muestra «Sin permiso».
@@ -982,7 +990,7 @@ Todas las pantallas llaman a la API con una sola función, `pedir` (`web/src/api
 | `401` | Cierra la sesión de la web y lleva al login con el aviso «Tu sesión terminó». En el login significa «credenciales incorrectas» y se muestra el mensaje genérico de la API |
 | `403` | «Sin permiso» |
 | `404` | «No encontrado» |
-| `409` y `429` | Muestra el mensaje de la API |
+| `409` y `429` | Muestra el mensaje de la API. En P5 y al vincular, un `409` con `detalles` se marca junto al campo |
 | Sin red | «No se pudo conectar con el servidor» |
 
 ### Diferencias con los bocetos de la Actividad 11
@@ -991,17 +999,60 @@ Todas las pantallas llaman a la API con una sola función, `pedir` (`web/src/api
 |---|---|---|
 | «¿Olvidaste tu contraseña?» (P1) | Muestra «Para restablecer tu contraseña, contacta al administrador del sistema» | La API no tiene recuperación de contraseña. Queda como pendiente |
 | Dirección `/admin/estudiantes` (P4 y P5) | `/estudiantes` y `/estudiantes/nuevo` | Son las rutas que devuelve la API en `redirigirA` |
-| Pestaña «Asistencias» del Administrador (P4) | No aparece todavía | La consulta de asistencias es solo para Docentes. Se decide en la entrega 4 |
+| Pestaña «Asistencias» del Administrador (P4) | No aparece: el menú del Administrador solo tiene «Estudiantes» | La consulta de asistencias (`GET /api/asistencias`) es solo para Docentes y muestra únicamente sus clases (RF-09 y aislamiento entre docentes). Para el Administrador haría falta una consulta nueva de todas las clases, que no está en los diagramas de actividades. Decidido en la entrega 4 |
 | «Prof. R. Navarro · Docente» | Nombre y apellidos completos, y el rol | La API no devuelve un nombre abreviado |
-
 | Filas con «Falta» y filtro de estudiante por nombre (P2) | Iguales al boceto | Se agregaron a la API (`GET /api/asistencias` con faltas, pendientes y `q`) |
 | Estados de P2: Asistencia, Retardo y Falta | Además, «Pendiente» (etiqueta gris) | Quien todavía puede registrar no es falta; ver [Faltas y pendientes](#faltas-y-pendientes) |
 | «Lector: Aula 3» (P2) | El nombre del dispositivo, por ejemplo «Módulo X, aula 101» | Es el `nombre_ubicacion` que se registró para el lector |
 | Fechas «10/10/2026» en los filtros (P2) | Campo de fecha del navegador | Se muestra en el formato del idioma del navegador; en español, día/mes/año |
-
 | «Periodo 01/09/2026 – 17/10/2026» en un solo campo (P3) | Dos campos de fecha del navegador, uno junto al otro | El navegador no tiene un selector de rango; así cada fecha se escribe o se elige por separado |
 | Barras sin número (P3) | Cada barra lleva su porcentaje escrito encima y, debajo, la fecha del lunes | Para leerla sin el mouse; las semanas sin clases se marcan «sin clases» |
+| Botón «Eliminar» (P4) | «Eliminar» abre un diálogo propio que explica que es una **baja**: el estudiante queda inactivo y su credencial deja de registrar | Las bajas son lógicas (AD-07): nada se borra y las asistencias se conservan |
+| «Leer tarjeta» (P5) | Pone el foco en el campo del UID, donde escribe un lector USB tipo teclado o una persona a mano | La API no tiene un «modo registro» del ESP32 (pendiente). El UID se ve enmascarado (`••••B2C3`) en cuanto se lee |
+| Detalle del estudiante | Pantalla nueva, sin boceto | Hace falta para vincular, reemplazar y ver el historial de credenciales, que la API ya tenía |
 | Tarjetas sin notas (P3) | «+N pendientes» bajo las faltas, si los hay, y «al dd/mm/aaaa» bajo «Estudiantes en el grupo» | Un pendiente no es falta, y el número de estudiantes es a la fecha final del periodo |
+
+### P4 · Gestión de estudiantes
+
+- **Encabezado:** «Gestión de estudiantes», «Alta, baja y vinculación de credenciales NFC» y el botón «+ Agregar estudiante».
+- **Filtros:** Buscar (nombre o matrícula, sin acentos), Grupo, Credencial (Todas, Vinculada o Sin credencial) y Estado (Activos, Inactivos o Todos; por defecto, Activos), con «Filtrar» y «Limpiar». **Viven en la dirección de la página** (`/estudiantes?q=lopez&estado=todos`), igual que en P2.
+- **Tabla:** Matrícula, Nombre, Grupo y Credencial NFC («Vinculada ••••B2C3» en verde o «Sin credencial» en gris), con 20 filas por página. Los inactivos se ven atenuados, con la etiqueta «Inactivo» y sin «Eliminar». Un clic en la fila (o en el nombre, con el teclado) abre el detalle.
+- **Baja (AD-07):** «Eliminar» abre un diálogo propio (`Dialogo.tsx`, no `window.confirm`): «¿Eliminar estudiante?», con el nombre, la matrícula y el aviso de que la credencial deja de registrar y la acción queda en la bitácora. Al confirmar llama a `POST /api/estudiantes/:id/baja`, avisa y recarga la lista. Con un `409` (por ejemplo, ya dado de baja en otra pestaña), muestra el mensaje de la API y recarga.
+- **El diálogo** se anuncia como `alertdialog`, abre con el foco en «Cancelar», no deja salir el foco con Tab, se cierra con Esc y devuelve el foco al botón que lo abrió.
+
+### P5 · Agregar estudiante
+
+- **Datos:** Matrícula / código, Grupo, Nombre(s), Apellidos y Correo institucional, todos obligatorios. La web los revisa antes de enviar, con las mismas reglas que la API (matrícula de 5 a 20 letras o números, correo válido, grupo elegido), y pone el foco en el primer campo con error. La API vuelve a validar.
+- **Credencial NFC (opcional), `CampoUid.tsx`:** «Leer tarjeta» pone el foco en el campo del UID; un lector USB tipo teclado escribe el UID y pulsa Enter, o se escribe a mano (con Mostrar u Ocultar). Al pulsar Enter o salir del campo:
+  - Un UID válido se normaliza (`04:a1:b2:c3` → `04A1B2C3`), el campo desaparece y solo queda **`••••B2C3`**, con «Tarjeta leída», «Leer otra tarjeta» y «Quitar tarjeta».
+  - Un decimal de 10 dígitos explica que el lector USB está configurado en decimal y remite a [Cómo llega el UID al vincular](#cómo-llega-el-uid-al-vincular).
+  - Cualquier otra cosa muestra «Formato no válido».
+- **La regla del UID es la misma que la de la API, no una copia:** la web importa `src/utils/uid.ts` con el alias `@compartido/uid` (`web/vite.config.ts` y `web/tsconfig.json`). Ese archivo no importa nada más, así que no arrastra código del servidor a la web.
+- **Guardar** llama a `POST /api/estudiantes`, con `uid` solo si se leyó una tarjeta:
+
+  | Respuesta | Qué hace la web |
+  |---|---|
+  | `201` | Abre el detalle del estudiante con el aviso «Estudiante agregado» |
+  | `400` | El mensaje de cada campo junto al campo |
+  | `409` por la tarjeta | Junto al campo del UID, y arriba: «No se creó el estudiante: la tarjeta ya está asignada a otra persona» (todo o nada). Conserva los datos |
+  | `409` por la matrícula | Junto a la matrícula, y arriba: «No se creó el estudiante: ya existe uno con esa matrícula». Conserva los datos |
+  | Sin red | «No se pudo conectar con el servidor», sin perder los datos |
+
+- **Cancelar** vuelve a la lista; si hay algo escrito, antes pregunta «¿Descartar los datos?» con el mismo diálogo.
+- **No hay consulta previa de la tarjeta:** la API no tiene un endpoint para saber si un UID ya está asignado, y no se agregó para no revelar qué tarjetas existen. El `409` al guardar basta (decidido en la entrega 4).
+
+### Detalle del estudiante
+
+- Datos, grupo y estado; la credencial activa (`••••B2C3` y su fecha de asignación) y la tabla «Credenciales anteriores» (las desactivadas).
+- **Vincular credencial** (`POST …/credencial`) y **Reemplazar credencial** (`PUT …/credencial`) usan el mismo `CampoUid`. Reemplazar avisa dos veces que la credencial actual quedará desactivada y no se podrá volver a usar: en el formulario y en un diálogo de confirmación con las dos credenciales enmascaradas.
+- **Dar de baja** con el mismo diálogo de P4. Un estudiante inactivo no muestra los botones de credencial ni de baja.
+- Un id que no existe (`404`) muestra «Página no encontrada».
+
+### Privacidad del UID en la web (RNF-06)
+
+- La API nunca devuelve el UID completo; la web muestra `uid_enmascarado` como `••••B2C3`.
+- El UID que se lee en P5 o en el detalle solo vive en el estado del formulario hasta que se envía. El campo es de tipo contraseña y **no controlado** (React no escribe su valor en la página) y desaparece en cuanto el UID se da por leído. No va a la dirección, a `localStorage`, a `sessionStorage` ni a la consola. Las pruebas lo comprueban revisando todo el HTML después de leerlo y después de un `409`.
+- Un administrador de contraseñas del navegador podría ofrecer guardar el campo. Se le pide que no con `autoComplete="off"` y las marcas `data-1p-ignore` y `data-lpignore`, pero cada programa decide si las respeta.
 
 ### P3 · Estadísticas
 
@@ -1035,7 +1086,7 @@ Todas las pantallas llaman a la API con una sola función, `pedir` (`web/src/api
 
 ### Pruebas de la web
 
-Hay 78 pruebas en cinco archivos de `web/src/pruebas/`, con Vitest y Testing Library. Montan la aplicación completa y sustituyen `fetch` por una API simulada; una llamada que la prueba no espera la hace fallar.
+Hay 118 pruebas en nueve archivos de `web/src/pruebas/`, con Vitest y Testing Library. Montan la aplicación completa y sustituyen `fetch` por una API simulada; una llamada que la prueba no espera la hace fallar.
 
 | Archivo | Pruebas | Qué cubre |
 |---|---|---|
@@ -1043,6 +1094,10 @@ Hay 78 pruebas en cinco archivos de `web/src/pruebas/`, con Vitest y Testing Lib
 | `sesion.test.tsx` | 11 | Rutas protegidas sin sesión, sesión ya abierta, inicio por rol, «Sin permiso» en ambos sentidos, página no encontrada, estado de carga, cierre de sesión, y que un `401` posterior lleva al login mientras que un `403` o un `404` no |
 | `asistencias.test.tsx` | 23 | P2: los elementos del boceto con una fila de cada estado, la semana por defecto, filtros desde la dirección y con «Buscar» y «Limpiar», clases según el grupo, fechas invertidas, paginación, lista vacía, en vivo (conexión, lectura nueva, reconexión, `sesion_terminada`, reintento tras un corte definitivo y cierre al salir), refresco de pendientes, exportación con filtros y `422`, `404`, sin red y `401`. El SSE se simula con `EventSourceFalso` |
 | `estadisticas.test.tsx` | 22 | P3: los elementos del boceto, los pendientes aparte de las faltas, estudiantes en el grupo a la fecha final del periodo, el periodo inicial de 6 semanas, filtros desde la dirección y con «Actualizar», periodos inválidos, «más faltas», una semana sin clases que nunca se dibuja como 0 %, la descripción accesible de cada semana, barras proporcionales, exportación y errores |
+| `estudiantes.test.tsx` | 11 | P4: la lista con credencial enmascarada, sin credencial e inactivo; filtros en la dirección (aplicar, leer al entrar y «Limpiar»); paginación con filtros; vacío; sin red; `500`; clic en la fila; y la baja: diálogo con su texto, foco y Tab atrapado, Cancelar y Esc sin llamar a la API, baja exitosa y `409` |
+| `nuevoEstudiante.test.tsx` | 12 | P5: validación de cada campo sin llamar a la API, alta sin UID, alta con UID normalizado, decimal rechazado con su mensaje, longitud inválida y Mostrar, `409` por matrícula y por tarjeta (conservando los datos), «Leer otra tarjeta» con el foco listo al instante, `400` por campo, sin red, Cancelar con y sin datos, y la privacidad del UID |
+| `detalleEstudiante.test.tsx` | 9 | Datos, credencial activa e historial; sin historial; vincular (y su `409` en el campo); reemplazar con sus dos avisos y `PUT`; cancelar el reemplazo; baja desde el detalle; `404`; privacidad del UID |
+| `uidCompartido.test.ts` | 8 | Que la web usa la misma regla del UID que la API: normalización, longitudes válidas, decimal y enmascarado |
 | `cliente.test.ts` | 8 | `pedir`: JSON, `204`, mensajes y detalles de la API, mensajes propios por código, sin red, petición cancelada y aviso de pérdida de sesión solo con `401`; y `rutaDeInicio` |
 
 Para confirmar que detectan errores reales, se rompió el código a propósito tres veces en la entrega 1: sin revisar el rol en `RutaProtegida` fallaron 2 pruebas; sin avisar del `401`, 2; y aceptando cualquier `redirigirA`, 1. En la entrega 2, siete veces, y cada una hizo fallar al menos una prueba: una lectura nueva que no recarga la lista, pendientes que no se refrescan, `sesion_terminada` que no cierra la sesión, una reconexión que no recarga, una exportación sin filtros, la semana por defecto un día más larga y «Pendiente» pintado como «Falta».
@@ -1050,6 +1105,8 @@ Para confirmar que detectan errores reales, se rompió el código a propósito t
 Además, la entrega 1 se probó a mano en un navegador contra la API real con la semilla: entrada de los dos roles, mensaje de credenciales incorrectas, recarga con la sesión abierta, «Sin permiso» y cierre de sesión. La cookie llegó como `httpOnly` y `SameSite=Strict`, y `document.cookie` quedó vacío.
 
 La entrega 2 se probó igual, con la semilla y lecturas del simulador: los cuatro estados en la tabla, una lectura nueva que cambió una fila de «Pendiente» a «Retardo» en menos de un segundo sin recargar la página, la búsqueda «ramirez» (sin acento), la descarga del PDF con el filtro aplicado y la vista en un teléfono de 390 px.
+
+La entrega 4 se probó igual, como `admin.taplist@academicos.udg.mx` con la semilla: alta sin UID y luego vincular, un alta con una tarjeta ya asignada (`409`, sin crear al estudiante) y después con otra, reemplazar y dar de baja. Con una clase abierta (`dev:clase-ahora`), `simular:lectura` dio `ASISTENCIA` con las tarjetas nuevas y `RECHAZADA` con la de la estudiante dada de baja y con la reemplazada. El UID completo no apareció en la página ni en la consola. Esta prueba encontró un error que las pruebas automáticas no veían: tras un `409`, «Leer otra tarjeta» ponía el foco con un retraso y un lector rápido perdía la lectura; se corrigió y se agregó su prueba. Al romper el código a propósito (mostrar el UID completo, quitar el mensaje de todo o nada, quitar el Tab atrapado del diálogo, volver a poner el foco con retraso y, en la API, quitar `detalles` del `409` del UID), cada vez falló al menos una prueba.
 
 La entrega 3 se probó igual, con cinco semanas de lecturas de demostración en la base de desarrollo y una semana sin clases: tarjetas, gráfica con la semana «sin clases», la nota al enfocar una barra, el cambio de filtros y periodo, la descarga del XLSX y la vista en un teléfono de 390 px. Al romper el código a propósito siete veces (por ejemplo, dibujar «sin clases» como 0 %, barras no proporcionales o contar los estudiantes a hoy), cada vez falló al menos una prueba.
 
@@ -1193,8 +1250,11 @@ web/                         página web (Vite, React y TypeScript), con su prop
   src/sesion/                ContextoSesion (usuario actual, entrar y salir) y rutas de inicio por rol
   src/api/asistencias.ts     tipos y llamadas de P2 (lista, filtros y exportación)
   src/api/estadisticas.ts    tipos y llamadas de P3
-  src/componentes/           Marco (encabezado y menú), RutaProtegida y Paginacion
-  src/paginas/               Login (P1), AvisoPrivacidad, SinPermiso, NoEncontrada y EnConstruccion
+  src/api/estudiantes.ts     tipos y llamadas de P4, P5 y el detalle
+  src/componentes/           Marco (encabezado y menú), RutaProtegida, Paginacion, Dialogo (confirmación) y CampoUid (lectura de la credencial)
+  src/paginas/               Login (P1), AvisoPrivacidad, SinPermiso y NoEncontrada
+  src/paginas/estudiantes/   Estudiantes (P4), NuevoEstudiante (P5), DetalleEstudiante y comun (etiquetas y textos)
+  src/utilidades/uid.ts      la regla del UID de la API (alias @compartido/uid), revisarUid y enmascarar
   src/paginas/asistencias/   Asistencias (P2) y useEnVivo (SSE)
   src/paginas/estadisticas/  Estadisticas (P3) y GraficaSemanal
   src/utilidades/fechas.ts   fechas y horas para mostrar y para los filtros
@@ -1208,7 +1268,7 @@ Cada módulo nuevo va en `src/modules/<nombre>/` con la misma forma y se monta e
 - **Acceso de estudiantes (UC-02): pendiente de definir.** El diagrama de casos de uso muestra un inicio de sesión para estudiantes, pero el modelo entidad-relación y los diagramas de actividades solo contemplan los roles Docente y Administrador, y la tabla `estudiante` no tiene contraseña. Por ahora solo hay login para Docente y Administrador. Opciones y costo en [`docs/decisiones-pendientes.md`](docs/decisiones-pendientes.md).
 - **Recuperación de contraseña:** no existe. El boceto de P1 tiene «¿Olvidaste tu contraseña?», y la web solo pide contactar al administrador, que hoy solo puede cambiarla directamente en la base. Opciones (el administrador desde la web, o un enlace por correo) en [`docs/decisiones-pendientes.md`](docs/decisiones-pendientes.md).
 - **Aviso de privacidad:** la página `/aviso-de-privacidad` es un borrador marcado como tal. El texto definitivo lo redacta el equipo. [`docs/decisiones-pendientes.md`](docs/decisiones-pendientes.md) lista lo que le falta y la duda de qué ley aplica (el enlace cita la LFPDPPP, que es para particulares).
-- **Web:** faltan las entregas 4 y 5 (ver [Página web](#página-web)).
+- **Web:** falta la entrega 5: Express sirve la web compilada, HTTPS y el tamaño del archivo de la web (ver [Página web](#página-web)). En la gestión de estudiantes, editar datos, reactivar y cambiar de grupo siguen sin endpoint.
 - El firmware del ESP32 lo programa el equipo en `firmware/`. Lo que le falta para hablar con la API está en [`docs/revision-firmware.md`](docs/revision-firmware.md).
 - **Estadísticas, siguientes pasos:**
   - Una tabla `dia_inhabil` opcional, si la escuela quiere contar como faltas los días en que todo el grupo faltó.

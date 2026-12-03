@@ -142,3 +142,21 @@ export async function descargarArchivo(ruta: string, porDefecto = 'archivo'): Pr
   }
   return nombre;
 }
+
+/** Una página de una lista de la API (P2 y P4). */
+export interface Pagina<T> {
+  datos: T[];
+  pagina: number;
+  por_pagina: number;
+  total: number;
+  total_paginas: number;
+}
+
+/** Arma la consulta, sin los filtros vacíos. */
+export function consulta(filtros: object, extra: Record<string, string | number> = {}): string {
+  const parametros = new URLSearchParams();
+  for (const [clave, valor] of Object.entries({ ...filtros, ...extra })) {
+    if (valor !== undefined && valor !== null && valor !== '') parametros.set(clave, String(valor));
+  }
+  return parametros.toString();
+}

@@ -1,4 +1,6 @@
-import { pedir } from './cliente';
+import { consulta, pedir, type Pagina } from './cliente';
+
+export { consulta, type Pagina };
 
 /** Las cuatro formas en que aparece un estudiante en la lista de P2. */
 export type EstadoRegistro = 'Asistencia' | 'Retardo' | 'Pendiente' | 'Falta';
@@ -16,13 +18,6 @@ export interface Registro {
   dispositivo: { id: number; nombre_ubicacion: string } | null;
 }
 
-export interface Pagina<T> {
-  datos: T[];
-  pagina: number;
-  por_pagina: number;
-  total: number;
-  total_paginas: number;
-}
 
 export interface OpcionesFiltros {
   grupos: Array<{ id: number; nombre: string; ciclo_escolar: string }>;
@@ -48,14 +43,6 @@ export interface FiltrosP2 {
 
 export const POR_PAGINA = 20;
 
-/** Arma la consulta, sin los filtros vacíos. */
-export function consulta(filtros: FiltrosP2, extra: Record<string, string | number> = {}): string {
-  const parametros = new URLSearchParams();
-  for (const [clave, valor] of Object.entries({ ...filtros, ...extra })) {
-    if (valor !== undefined && valor !== '') parametros.set(clave, String(valor));
-  }
-  return parametros.toString();
-}
 
 export const obtenerOpcionesFiltros = (senal?: AbortSignal) =>
   pedir<OpcionesFiltros>('/api/asistencias/filtros', { senal });

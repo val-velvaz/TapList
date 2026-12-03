@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { pedir } from '../api/cliente';
-import { ADMIN, API_P2_VACIA, DOCENTE, llamadas, montar, simularApi, SIN_SESION } from './ayudas';
+import { ADMIN, API_P2_VACIA, API_P4_VACIA, DOCENTE, llamadas, montar, simularApi, SIN_SESION } from './ayudas';
 
 const ruta = () => screen.getByTestId('ruta-actual').textContent;
 const conSesion = (usuario: typeof DOCENTE) => ({ status: 200, cuerpo: { usuario } });
@@ -31,7 +31,7 @@ describe('Rutas protegidas', () => {
   it('con la sesión abierta, «/» y «/login» llevan al inicio de cada rol', async () => {
     for (const [usuario, inicio] of [[DOCENTE, '/asistencias'], [ADMIN, '/estudiantes']] as const) {
       for (const entrada of ['/', '/login']) {
-        simularApi({ ...API_P2_VACIA, 'GET /api/auth/me': conSesion(usuario) });
+        simularApi({ ...API_P2_VACIA, ...API_P4_VACIA, 'GET /api/auth/me': conSesion(usuario) });
         const { unmount } = montar(entrada);
         await waitFor(() => expect(ruta(), `${usuario.rol} en ${entrada}`).toBe(inicio));
         unmount();
@@ -92,7 +92,7 @@ describe('Cierre y pérdida de la sesión', () => {
   });
 
   it('si el cierre falla por la red, la web igual deja de mostrar la sesión', async () => {
-    const api = simularApi({ 'GET /api/auth/me': conSesion(ADMIN) });
+    const api = simularApi({ ...API_P4_VACIA, 'GET /api/auth/me': conSesion(ADMIN) });
     montar('/estudiantes');
     const boton = await screen.findByRole('button', { name: 'Cerrar sesión' });
     api.mockRejectedValue(new TypeError('Failed to fetch'));
