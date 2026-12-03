@@ -5,6 +5,8 @@
 //
 // secretos.h está en .gitignore: se queda en tu computadora y nunca se sube a
 // GitHub. El repositorio es público.
+
+
 #pragma once
 
 // Red Wi-Fi (el ESP32 solo usa redes de 2.4 GHz).
@@ -18,7 +20,7 @@
 #define SECRETO_URL_SERVIDOR ""
 
 // Credenciales del lector para la API de TapList (cabeceras X-Dispositivo-Id y
-// X-Dispositivo-Clave; ver docs/contrato-dispositivo.md). Esta versión del
-// código todavía no las usa.
+// X-Dispositivo-Clave; ver docs/contrato-dispositivo.md). El firmware las usa y
+// guarda la clave en la memoria NVS del ESP32.
 #define SECRETO_DISPOSITIVO_ID ""
 #define SECRETO_DISPOSITIVO_CLAVE ""
